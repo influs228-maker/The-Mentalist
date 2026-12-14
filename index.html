@@ -80,6 +80,8 @@ h1 {font-size:clamp(46px,7vw,85px); font-weight:780; letter-spacing:-.075em; lin
 .empty {display:grid; justify-items:center; gap:8px; text-align:center; padding:14px; color:#f0e7fd}
 .empty .icon {display:grid; place-items:center; width:44px; height:44px; padding-left:2px; border-radius:15px; background:#fff2; font-size:16px}
 .empty .primary {background:#fff; color:#281c38}
+.empty-actions {display:flex; flex-wrap:wrap; justify-content:center; gap:7px}
+.empty .local-action {color:#f0e7fd; background:#fff2}
 .empty p,.small {font-size:13px}
 .small {color:var(--muted); overflow-wrap:anywhere}
 .card-body {padding:14px 6px 5px}
@@ -115,6 +117,12 @@ h1 {font-size:clamp(46px,7vw,85px); font-weight:780; letter-spacing:-.075em; lin
 .empty-list {color:var(--muted); padding:14px 2px}
 footer {color:var(--muted); margin-block:22px 30px; font-size:13px}
 footer a {color:var(--accent); text-decoration:underline}
+.link-dialog {width:min(440px,calc(100% - 32px)); max-height:calc(100% - 32px); padding:19px; border:1px solid var(--stroke); border-radius:23px; color:var(--ink); background:var(--panel); box-shadow:var(--shadow)}
+.link-dialog::backdrop {background:#14101db0}
+.link-dialog h2 {font-size:23px; letter-spacing:-.04em}
+.link-dialog .small {margin:5px 0 12px}
+.link-dialog input {width:100%; min-height:46px; padding:9px 11px; border:1px solid var(--stroke); border-radius:13px; font-size:16px; background:var(--page); color:var(--ink)}
+.dialog-buttons {display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
 .dock {display:none}
 @media (max-width:720px) {
   .wrap {width:auto; margin-left:max(15px,env(safe-area-inset-left)); margin-right:max(15px,env(safe-area-inset-right))}
@@ -155,7 +163,7 @@ footer a {color:var(--accent); text-decoration:underline}
 <header class="mast">
   <div class="wrap">
     <a class="brand" href="#series"><span class="mark" aria-hidden="true">▶</span>Менталист</a>
-    <a class="source" href="https://mentalist-lordserial.com/" target="_blank" rel="noopener noreferrer">Исходный сайт <span aria-hidden="true">↗</span></a>
+    <a class="source" href="https://imentalist.top/" target="_blank" rel="noopener noreferrer">iMentalist <span aria-hidden="true">↗</span></a>
   </div>
 </header>
 <section class="hero wrap" id="series" aria-labelledby="series-title">
@@ -173,10 +181,12 @@ footer a {color:var(--accent); text-decoration:underline}
       <div class="screen">
         <div class="empty" id="empty">
           <div class="icon" aria-hidden="true">▶</div>
-          <p>Выбери видеофайл на устройстве</p>
-          <button type="button" class="primary" id="open-file">Открыть видео</button>
+          <p id="player-prompt">Просмотр на iMentalist</p>
+          <div class="empty-actions">
+            <a class="primary" id="watch-online" href="https://imentalist.top/1-sezon/1-seriya/" target="_blank" rel="noopener noreferrer">Смотреть онлайн <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
-        <video id="video" controls playsinline hidden></video>
+        <video id="video" controls playsinline preload="none" hidden></video>
       </div>
       <div class="card-body">
         <p id="kicker" class="small"></p>
@@ -187,8 +197,11 @@ footer a {color:var(--accent); text-decoration:underline}
         </div>
         <div class="row">
           <button type="button" class="secondary" id="watched"></button>
+          <button type="button" class="secondary" id="open-file">Открыть файл</button>
+          <button type="button" class="secondary" id="start-stream">Своя ссылка</button>
           <button type="button" class="secondary" id="open-folder">Добавить папку</button>
           <button type="button" class="secondary" id="replace-file" hidden>Заменить видео</button>
+          <button type="button" class="secondary" id="edit-stream" hidden>Изменить ссылку</button>
         </div>
         <p class="small" id="status" role="status"></p>
         <input id="file" type="file" accept="video/*,.mkv" hidden>
@@ -204,8 +217,20 @@ footer a {color:var(--accent); text-decoration:underline}
       <div class="episode-list" id="episode-list" aria-label="Список серий"></div>
     </section>
   </div>
-  <footer>Названия и даты выхода — <a href="https://www.tvmaze.com/shows/116/the-mentalist/episodes" target="_blank" rel="noopener" style="text-decoration:underline">TVmaze</a>.</footer>
+  <footer>Просмотр — <a href="https://imentalist.top/" target="_blank" rel="noopener noreferrer">iMentalist</a>. Названия и даты выхода — <a href="https://www.tvmaze.com/shows/116/the-mentalist/episodes" target="_blank" rel="noopener noreferrer">TVmaze</a>.</footer>
 </main>
+<dialog class="link-dialog" id="link-dialog" aria-labelledby="link-title">
+  <form id="link-form">
+    <h2 id="link-title">Ссылка на серию</h2>
+    <p class="small" id="link-help">Вставь прямую HTTPS-ссылку на видео, например MP4.</p>
+    <input id="stream-url" type="url" required inputmode="url" autocomplete="off" spellcheck="false" aria-label="Прямая ссылка на видео" aria-describedby="link-help" placeholder="https://…">
+    <div class="dialog-buttons">
+      <button type="submit" class="primary">Сохранить</button>
+      <button type="button" class="secondary" id="cancel-stream">Отмена</button>
+      <button type="button" class="secondary" id="remove-stream" hidden>Удалить ссылку</button>
+    </div>
+  </form>
+</dialog>
 <nav class="dock" aria-label="Навигация по странице">
   <a href="#series" aria-current="location">Сериал</a>
   <a href="#player">Плеер</a>
@@ -226,14 +251,16 @@ let saved;
 try { saved = JSON.parse(localStorage.getItem(storage)) || {}; } catch { saved = {}; }
 const seen = new Set(saved.seen || []);
 const positions = saved.positions || {};
+const streams = saved.streams || {};
 const dateFormat = new Intl.DateTimeFormat('ru', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
 let active = episodes.find(episode => code(episode) === saved.active) || episodes[0];
 let season = active.season;
 let movieUrl;
+let streaming = false;
 let lastPositionWrite = 0;
 
 function save() {
-  try { localStorage.setItem(storage, JSON.stringify({active:code(active),seen:[...seen],positions})); } catch {}
+  try { localStorage.setItem(storage, JSON.stringify({active:code(active),seen:[...seen],positions,streams})); } catch {}
 }
 
 function renderList() {
@@ -260,6 +287,7 @@ function renderList() {
     const state = document.createElement('span');
     state.className = 'state';
     if (seen.has(code(episode))) state.textContent = 'Просмотрено';
+    else if (streams[code(episode)]) state.textContent = 'Онлайн';
     else if (files.has(code(episode))) state.textContent = 'Есть видео';
     button.append(number, name, state);
     button.addEventListener('click', () => {
@@ -282,6 +310,9 @@ function renderSelection() {
   if (active.airdate) details.push(dateFormat.format(new Date(active.airdate)));
   byId('kicker').textContent = details.join(' · ');
   byId('episode-title').textContent = active.name;
+  const watch = byId('watch-online');
+  watch.href = 'https://imentalist.top/' + active.season + '-sezon/' + active.number + '-seriya/';
+  watch.setAttribute('aria-label','Смотреть онлайн: ' + active.season + ' сезон, ' + active.number + ' серия (новая вкладка)');
   const index = episodes.indexOf(active);
   byId('prev').disabled = index === 0;
   byId('next').disabled = index === episodes.length - 1;
@@ -294,26 +325,47 @@ function renderSelection() {
 }
 
 function savePlayback() {
-  if (movieUrl && video.readyState > 0) {
+  if ((movieUrl || streaming) && video.readyState > 0) {
     positions[code(active)] = video.currentTime;
     save();
   }
 }
 
-function loadVideo() {
+function loadVideo(startStream = false) {
   const oldUrl = movieUrl;
   movieUrl = undefined;
+  streaming = false;
   video.pause();
   video.removeAttribute('src');
   video.load();
   if (oldUrl) URL.revokeObjectURL(oldUrl);
-  const file = files.get(code(active));
-  video.hidden = !file;
-  byId('empty').hidden = Boolean(file);
-  byId('replace-file').hidden = !file;
-  if (!file) return;
-  movieUrl = URL.createObjectURL(file);
-  video.src = movieUrl;
+  const key = code(active);
+  const file = files.get(key);
+  const link = streams[key];
+  if (startStream && link) {
+    streaming = true;
+    video.src = link;
+  } else if (file) {
+    movieUrl = URL.createObjectURL(file);
+    video.src = movieUrl;
+  }
+  const hasVideo = Boolean(movieUrl || streaming);
+  video.hidden = !hasVideo;
+  byId('empty').hidden = hasVideo;
+  byId('replace-file').hidden = !movieUrl;
+  byId('edit-stream').hidden = !link && !movieUrl;
+  byId('edit-stream').textContent = link ? 'Изменить ссылку' : 'Добавить ссылку';
+  byId('start-stream').textContent = link ? 'Моя ссылка' : 'Своя ссылка';
+  if (streaming) video.play().catch(() => {});
+}
+
+function showLinkDialog() {
+  const url = byId('stream-url');
+  url.setCustomValidity('');
+  url.value = streams[code(active)] || '';
+  byId('remove-stream').hidden = !url.value;
+  byId('link-dialog').showModal();
+  url.focus();
 }
 
 function select(episode) {
@@ -366,6 +418,45 @@ byId('watched').addEventListener('click', () => {
 });
 byId('open-file').addEventListener('click', () => byId('file').click());
 byId('replace-file').addEventListener('click', () => byId('file').click());
+byId('edit-stream').addEventListener('click', showLinkDialog);
+byId('start-stream').addEventListener('click', () => {
+  if (!streams[code(active)]) {
+    showLinkDialog();
+    return;
+  }
+  status.textContent = '';
+  loadVideo(true);
+});
+byId('cancel-stream').addEventListener('click', () => byId('link-dialog').close());
+byId('stream-url').addEventListener('input', event => event.target.setCustomValidity(''));
+byId('link-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = byId('stream-url');
+  let url;
+  try { url = new URL(input.value.trim()); } catch {}
+  if (!url || url.protocol !== 'https:' || url.username || url.password) {
+    input.setCustomValidity('Нужна прямая HTTPS-ссылка без логина и пароля в адресе.');
+    input.reportValidity();
+    return;
+  }
+  savePlayback();
+  files.delete(code(active));
+  streams[code(active)] = url.href;
+  save();
+  byId('link-dialog').close();
+  status.textContent = '';
+  loadVideo(true);
+  renderList();
+});
+byId('remove-stream').addEventListener('click', () => {
+  savePlayback();
+  delete streams[code(active)];
+  save();
+  byId('link-dialog').close();
+  loadVideo();
+  status.textContent = 'Ссылка удалена.';
+  renderList();
+});
 byId('open-folder').hidden = !('webkitdirectory' in byId('folder'));
 byId('open-folder').addEventListener('click', () => byId('folder').click());
 byId('file').addEventListener('change', event => {
@@ -412,13 +503,17 @@ video.addEventListener('ended', () => {
   renderSelection();
 });
 video.addEventListener('error', () => {
-  if (!movieUrl) return;
-  files.delete(code(active));
+  if (!movieUrl && !streaming) return;
+  const failedStream = streaming;
+  if (!failedStream) files.delete(code(active));
   loadVideo();
-  status.textContent = 'Браузер не смог открыть видео. Попробуй MP4 (H.264) или WebM.';
+  status.textContent = failedStream
+    ? 'Видео по этой ссылке недоступно. Проверь, что она открывает само видео, например MP4.'
+    : 'Браузер не смог открыть видео. Попробуй MP4 (H.264) или WebM.';
   renderList();
 });
 window.addEventListener('pagehide', savePlayback);
+loadVideo();
 renderSelection();
 </script>
 </body>
